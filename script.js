@@ -38,6 +38,8 @@ const questions = [
 ];
 
 const questionElement = document.getElementById("question");
+const progressElement = document.getElementById("progress");
+const progressBar = document.getElementById("progress-bar");
 const answerButtons = document.getElementById("answer-buttons");
 const nextButton = document.getElementById("next-btn");
 
@@ -47,65 +49,80 @@ let score = 0;
 function startQuiz() {
     currentQuestionIndex = 0;
     score = 0;
-    nextButton.innerHTML = "Next";
-    nextButton.style.display = "none"; 
+    nextButton.textContent = "Next";
     showQuestion();
+}
+
+function resetState() {
+    nextButton.hidden = true;
+    answerButtons.replaceChildren();
+}
+
+function updateProgress(completed) {
+    progressBar.max = questions.length;
+    progressBar.value = completed;
 }
 
 function showQuestion() {
     resetState();
-    let currentQuestion = questions[currentQuestionIndex];
-    let questionNo = currentQuestionIndex + 1;
-    questionElement.innerHTML = questionNo + ". " + currentQuestion.question;
+    const currentQuestion = questions[currentQuestionIndex];
 
-    currentQuestion.answers.forEach(answer => {
+    progressElement.textContent = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+    updateProgress(currentQuestionIndex);
+    questionElement.textContent = currentQuestion.question;
+
+    currentQuestion.answers.forEach((answer) => {
         const button = document.createElement("button");
-        button.innerHTML = answer.text;
+        button.type = "button";
+        button.textContent = answer.text;
         button.classList.add("btn");
-        answerButtons.appendChild(button);
-        if (answer.correct) {
-            button.dataset.correct = answer.correct;
-        }
+        button.dataset.correct = answer.correct;
         button.addEventListener("click", selectAnswer);
+        answerButtons.appendChild(button);
     });
 }
 
-function resetState() {
-    nextButton.style.display = "none";
-    while (answerButtons.firstChild) {
-        answerButtons.removeChild(answerButtons.firstChild);
-    }
-}
+function selectAnswer(event) {
+    const selectedButton = event.currentTarget;
 
-function selectAnswer(e) { 
-    const selectedBtn = e.target;
-    const isCorrect = selectedBtn.dataset.correct === "true";
-    if (isCorrect) {
-        selectedBtn.classList.add("correct");
+    if (selectedButton.dataset.correct === "true") {
         score++;
     } else {
-        selectedBtn.classList.add("incorrect");
+        selectedButton.classList.add("incorrect");
     }
-    Array.from(answerButtons.children).forEach(button => {
+
+    // Always reveal the right answer and lock the options
+    for (const button of answerButtons.children) {
+        if (button.dataset.correct === "true") button.classList.add("correct");
         button.disabled = true;
-    });
-    nextButton.style.display = "block";
-    nextButton.addEventListener("click", () => {
-        currentQuestionIndex++;
-        if (currentQuestionIndex < questions.length) {
-            showQuestion();
-        } else {
-            showScore();
-        }
-    });
+    }
+
+    updateProgress(currentQuestionIndex + 1);
+    nextButton.hidden = false;
+    nextButton.focus();
 }
 
 function showScore() {
     resetState();
-    questionElement.innerHTML = `You scored ${score} out of ${questions.length}!`;
-    nextButton.innerHTML = "Restart";
-    nextButton.style.display = "block";
-    nextButton.addEventListener("click", startQuiz);
+    progressElement.textContent = "Result";
+    questionElement.textContent = `You scored ${score} out of ${questions.length}!`;
+    nextButton.textContent = "Restart";
+    nextButton.hidden = false;
 }
+
+// Registered only once: adding it on every answer made the quiz skip questions
+nextButton.addEventListener("click", () => {
+    if (currentQuestionIndex >= questions.length) {
+        startQuiz();
+        return;
+    }
+
+    currentQuestionIndex++;
+    if (currentQuestionIndex < questions.length) {
+        showQuestion();
+    } else {
+        showScore();
+    }
+});
 
 startQuiz();
